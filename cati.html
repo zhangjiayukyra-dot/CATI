@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CATI - 你是什么猫？</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        /* 首页样式 */
+        .home-page {
+            padding: 60px 40px;
+            text-align: center;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .home-page h1 {
+            font-size: 3.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .home-page .subtitle {
+            font-size: 1.3em;
+            margin-bottom: 30px;
+            opacity: 0.95;
+        }
+
+        .cat-icon {
+            font-size: 5em;
+            margin: 20px 0;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .start-btn {
+            background: white;
+            color: #f5576c;
+            border: none;
+            padding: 18px 60px;
+            font-size: 1.3em;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .start-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        /* 测试页面样式 */
+        .quiz-page {
+            padding: 40px;
+            display: none;
+        }
+
+        .progress-bar {
+            background: #f0f0f0;
+            height: 8px;
+            border-radius: 4px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s;
+            width: 5%;
+        }
+
+        .question-number {
+            color: #667eea;
+            font-weight: bold;
+            margin-bottom: 10px;
+            font-size: 0.95em;
+        }
+
+        .question-text {
+            font-size: 1.4em;
+            color: #333;
+            margin-bottom: 30px;
+            line-height: 1.6;
+            font-weight: 500;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .option {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 15px;
+            padding: 20px 25px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .option:hover {
+            background: #e9ecef;
+            border-color: #667eea;
+            transform: translateX(5px);
+        }
+
+        .option.selected {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-color: #667eea;
+        }
+
+        .option-letter {
+            background: white;
+            color: #667eea;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .option.selected .option-letter {
+            background: rgba(255,255,255,0.2);
+            color: white;
+        }
+
+        .option-text {
+            font-size: 1.1em;
+            line-height: 1.5;
+        }
+
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+        }
+
+        .nav-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        .nav-btn:hover {
+            background: #5a6fd6;
+            transform: translateY(-2px);
+        }
+
+        .nav-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* 结果页面样式 */
+        .result-page {
+            padding: 40px;
+            display: none;
+            text-align: center;
+        }
+
+        .result-header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            margin: -40px -40px 30px -40px;
+            padding: 40px;
+            color: white;
+        }
+
+        .result-type {
+            font-size: 4em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .result-breed {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .result-tagline {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .cat-image-container {
+            margin: 30px auto;
+            width: 280px;
+            height: 280px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 8px solid #f0f0f0;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .cat-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .personality-traits {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin: 30px 0;
+        }
+
+        .trait-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: left;
+        }
+
+        .trait-label {
+            color: #667eea;
+            font-weight: bold;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .trait-value {
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        .description {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            padding: 25px;
+            border-radius: 15px;
+            margin: 30px 0;
+            text-align: left;
+            line-height: 1.8;
+            color: #555;
+        }
+
+        .dimension-scores {
+            margin: 30px 0;
+        }
+
+        .dimension-bar {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .dimension-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .dimension-track {
+            background: #f0f0f0;
+            height: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .dimension-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 1s ease-out;
+        }
+
+        .restart-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 50px;
+            font-size: 1.1em;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s;
+        }
+
+        .restart-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .share-section {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 1px solid #e9ecef;
+        }
+
+        .share-text {
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        .share-btns {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .share-btn {
+            background: #f0f0f0;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .share-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 首页 -->
+        <div class="home-page" id="homePage">
+            <div class="cat-icon">🐱</div>
+            <h1>CATI</h1>
+            <p class="subtitle">你是什么猫？</p>
+            <p style="margin-bottom: 30px; opacity: 0.9;">通过20道趣味题目，发现你内心深处的猫咪灵魂</p>
+            <button class="start-btn" onclick="startQuiz()">开始测试</button>
+            <p style="margin-top: 20px; font-size: 0.9em; opacity: 0.8;">约需 3-5 分钟 · 16种猫咪性格类型</p>
+        </div>
+
+        <!-- 测试页面 -->
+        <div class="quiz-page" id="quizPage">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="question-number" id="questionNumber">问题 1/20</div>
+            <h2 class="question-text" id="questionText"></h2>
+            <div class="options" id="optionsContainer"></div>
+            <div class="nav-buttons">
+                <button class="nav-btn" id="prevBtn" onclick="prevQuestion()" disabled>上一题</button>
+                <button class="nav-btn" id="nextBtn" onclick="nextQuestion()" disabled>下一题</button>
+            </div>
+        </div>
+
+        <!-- 结果页面 -->
+        <div class="result-page" id="resultPage">
+            <div class="result-header">
+                <div class="result-type" id="resultType">EASE</div>
+                <div class="result-breed" id="resultBreed">暹罗猫</div>
+                <div class="result-tagline" id="resultTagline">话痨粘人精</div>
+            </div>
+
+            <div class="cat-image-container">
+                <img class="cat-image" id="catImage" src="" alt="你的猫咪">
+            </div>
+
+            <div class="personality-traits" id="personalityTraits"></div>
+
+            <div class="description" id="description"></div>
+
+            <div class="dimension-scores" id="dimensionScores"></div>
+
+            <button class="restart-btn" onclick="restartQuiz()">再测一次</button>
+
+            <div class="share-section">
+                <p class="share-text">分享你的猫咪性格</p>
+                <div class="share-btns">
+                    <button class="share-btn" onclick="copyResult()">复制结果</button>
+                    <button class="share-btn" onclick="generateShareImage()">生成分享图</button>
+                </div>
+            </div>
+
+            <!-- 分享图片预览 -->
+            <div id="shareImageContainer" style="display: none; margin-top: 30px; text-align: center;">
+                <img id="shareImagePreview" style="max-width: 100%; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);" />
+                <p style="margin-top: 15px; color: #666; font-size: 0.9em;">长按保存图片，分享给朋友</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 题目数据 - 20道题，每题3个选项
+        const questions = [
+            // 维度1: E/I - 能量来源 (题目1-5)
+            {
+                text: "周末到了，你更倾向于怎么度过？",
+                dimension: "EI",
+                options: [
+                    { text: "约朋友出去玩，参加聚会或活动", score: { E: 3, I: 0 } },
+                    { text: "和一两个好友喝咖啡聊天", score: { E: 1, I: 1 } },
+                    { text: "宅在家里，享受独处时光", score: { E: 0, I: 3 } }
+                ]
+            },
+            {
+                text: "在社交场合中，你通常是？",
+                dimension: "EI",
+                options: [
+                    { text: "主动和陌生人聊天，活跃气氛", score: { E: 3, I: 0 } },
+                    { text: "和认识的人交流，偶尔参与话题", score: { E: 1, I: 1 } },
+                    { text: "安静地待在角落，观察周围", score: { E: 0, I: 3 } }
+                ]
+            },
+            {
+                text: "遇到问题时，你更倾向于？",
+                dimension: "EI",
+                options: [
+                    { text: "立刻找朋友讨论，寻求建议", score: { E: 3, I: 0 } },
+                    { text: "先自己想想，再找人商量", score: { E: 1, I: 1 } },
+                    { text: "独自思考，自己解决", score: { E: 0, I: 3 } }
+                ]
+            },
+            {
+                text: "你的能量充电方式是？",
+                dimension: "EI",
+                options: [
+                    { text: "和朋友出去玩，越玩越精神", score: { E: 3, I: 0 } },
+                    { text: "看情况，有时社交有时独处", score: { E: 1, I: 1 } },
+                    { text: "一个人待着，安静恢复能量", score: { E: 0, I: 3 } }
+                ]
+            },
+            {
+                text: "面对新环境，你会？",
+                dimension: "EI",
+                options: [
+                    { text: "兴奋期待，主动认识新朋友", score: { E: 3, I: 0 } },
+                    { text: "有点紧张但会尝试融入", score: { E: 1, I: 1 } },
+                    { text: "需要时间适应，先观察", score: { E: 0, I: 3 } }
+                ]
+            },
+
+            // 维度2: A/C - 行动风格 (题目6-10)
+            {
+                text: "你的日常节奏是？",
+                dimension: "AC",
+                options: [
+                    { text: "快节奏，喜欢同时做多件事", score: { A: 3, C: 0 } },
+                    { text: "中等节奏，有计划但灵活", score: { A: 1, C: 1 } },
+                    { text: "慢节奏，喜欢从容不迫", score: { A: 0, C: 3 } }
+                ]
+            },
+            {
+                text: "面对挑战时，你的反应是？",
+                dimension: "AC",
+                options: [
+                    { text: "立刻行动，边做边想", score: { A: 3, C: 0 } },
+                    { text: "快速评估后再行动", score: { A: 1, C: 1 } },
+                    { text: "深思熟虑，制定计划", score: { A: 0, C: 3 } }
+                ]
+            },
+            {
+                text: "你的运动偏好是？",
+                dimension: "AC",
+                options: [
+                    { text: "高强度运动，如跑步、健身", score: { A: 3, C: 0 } },
+                    { text: "中等强度，如游泳、瑜伽", score: { A: 1, C: 1 } },
+                    { text: "轻度活动，如散步、拉伸", score: { A: 0, C: 3 } }
+                ]
+            },
+            {
+                text: "空闲时间你会？",
+                dimension: "AC",
+                options: [
+                    { text: "找点刺激的事情做", score: { A: 3, C: 0 } },
+                    { text: "做点有趣但放松的事", score: { A: 1, C: 1 } },
+                    { text: "静静地休息放松", score: { A: 0, C: 3 } }
+                ]
+            },
+            {
+                text: "你的决策风格是？",
+                dimension: "AC",
+                options: [
+                    { text: "凭直觉，快速决定", score: { A: 3, C: 0 } },
+                    { text: "考虑主要因素后决定", score: { A: 1, C: 1 } },
+                    { text: "仔细权衡所有选项", score: { A: 0, C: 3 } }
+                ]
+            },
+
+            // 维度3: S/P - 社交偏好 (题目11-15)
+            {
+                text: "你理想的居住环境是？",
+                dimension: "SP",
+                options: [
+                    { text: "热闹的社区，邻居来往频繁", score: { S: 3, P: 0 } },
+                    { text: "普通社区，偶尔邻里互动", score: { S: 1, P: 1 } },
+                    { text: "安静的地方，享受私人空间", score: { S: 0, P: 3 } }
+                ]
+            },
+            {
+                text: "和朋友相处时，你更喜欢？",
+                dimension: "SP",
+                options: [
+                    { text: "经常聚会，保持密切联系", score: { S: 3, P: 0 } },
+                    { text: "定期联系，但给彼此空间", score: { S: 1, P: 1 } },
+                    { text: "各自独立，需要时再联系", score: { S: 0, P: 3 } }
+                ]
+            },
+            {
+                text: "在团队中，你通常扮演？",
+                dimension: "SP",
+                options: [
+                    { text: "协调者，促进团队合作", score: { S: 3, P: 0 } },
+                    { text: "参与者，配合团队工作", score: { S: 1, P: 1 } },
+                    { text: "独立工作者，专注自己任务", score: { S: 0, P: 3 } }
+                ]
+            },
+            {
+                text: "你对亲密关系的看法是？",
+                dimension: "SP",
+                options: [
+                    { text: "喜欢时刻在一起，分享一切", score: { S: 3, P: 0 } },
+                    { text: "亲密但保持适当独立", score: { S: 1, P: 1 } },
+                    { text: "重视个人空间和自由", score: { S: 0, P: 3 } }
+                ]
+            },
+            {
+                text: "参加派对时，你会？",
+                dimension: "SP",
+                options: [
+                    { text: "和所有人互动，享受热闹", score: { S: 3, P: 0 } },
+                    { text: "和几个好友一起聊天", score: { S: 1, P: 1 } },
+                    { text: "找个安静的地方待着", score: { S: 0, P: 3 } }
+                ]
+            },
+
+            // 维度4: E/R - 情绪表达 (题目16-20)
+            {
+                text: "当你开心时，你会？",
+                dimension: "ER",
+                options: [
+                    { text: "大声笑出来，和大家分享", score: { Ex: 3, R: 0 } },
+                    { text: "微笑，和身边的人分享", score: { Ex: 1, R: 1 } },
+                    { text: "内心喜悦，但外表平静", score: { Ex: 0, R: 3 } }
+                ]
+            },
+            {
+                text: "遇到不开心的事，你会？",
+                dimension: "ER",
+                options: [
+                    { text: "直接说出来，寻求安慰", score: { Ex: 3, R: 0 } },
+                    { text: "和信任的人倾诉", score: { Ex: 1, R: 1 } },
+                    { text: "自己消化，不轻易表露", score: { Ex: 0, R: 3 } }
+                ]
+            },
+            {
+                text: "别人对你的评价通常是？",
+                dimension: "ER",
+                options: [
+                    { text: "表情丰富，容易读懂", score: { Ex: 3, R: 0 } },
+                    { text: "情绪适中，不难理解", score: { Ex: 1, R: 1 } },
+                    { text: "内敛沉稳，难以捉摸", score: { Ex: 0, R: 3 } }
+                ]
+            },
+            {
+                text: "表达爱意时，你会？",
+                dimension: "ER",
+                options: [
+                    { text: '直接说"我爱你"，经常表达', score: { Ex: 3, R: 0 } },
+                    { text: "用行动和语言结合表达", score: { Ex: 1, R: 1 } },
+                    { text: "用行动默默表达", score: { Ex: 0, R: 3 } }
+                ]
+            },
+            {
+                text: "在争论中，你通常？",
+                dimension: "ER",
+                options: [
+                    { text: "直接表达观点，据理力争", score: { Ex: 3, R: 0 } },
+                    { text: "表达观点但保持礼貌", score: { Ex: 1, R: 1 } },
+                    { text: "避免冲突，保持沉默", score: { Ex: 0, R: 3 } }
+                ]
+            }
+        ];
+
+        // 猫咪品种数据
+        const catTypes = {
+            "EASE": {
+                breed: "暹罗猫",
+                tagline: "话痨粘人精",
+                image: "https://images.unsplash.com/photo-1513245543132-31f507417b26?w=400",
+                traits: {
+                    "能量来源": "外向活跃",
+                    "行动风格": "好动敏捷",
+                    "社交偏好": "极度粘人",
+                    "情绪表达": "话痨外露"
+                },
+                description: "你是暹罗猫！像暹罗猫一样，你外向活泼，喜欢成为关注的焦点。你善于表达情感，喜欢与人互动，是个天生的社交高手。你的情绪外露，开心不开心都会表现出来，这种真诚让你很受欢迎。"
+            },
+            "EASR": {
+                breed: "孟加拉豹猫",
+                tagline: "活力探险家",
+                image: "https://images.unsplash.com/photo-1573865526739-10659fec78a5?w=400",
+                traits: {
+                    "能量来源": "外向活跃",
+                    "行动风格": "好动敏捷",
+                    "社交偏好": "喜欢陪伴",
+                    "情绪表达": "内敛深沉"
+                },
+                description: "你是孟加拉豹猫！你充满活力和好奇心，喜欢探索新事物。虽然你社交能力强，但情绪表达相对内敛，给人一种神秘感。你独立自主，但也享受与亲近的人在一起。"
+            },
+            "EAPE": {
+                breed: "阿比西尼亚猫",
+                tagline: "好奇独行侠",
+                image: "https://images.unsplash.com/photo-1495360010541-f48722b34f7d?w=400",
+                traits: {
+                    "能量来源": "外向活跃",
+                    "行动风格": "好动敏捷",
+                    "社交偏好": "独立自主",
+                    "情绪表达": "直接外露"
+                },
+                description: "你是阿比西尼亚猫！你精力充沛，对世界充满好奇。你独立而自信，不需要时刻依赖他人，但你的情绪表达直接坦率，让人一眼就能看穿你的心思。"
+            },
+            "EAPR": {
+                breed: "俄罗斯蓝猫",
+                tagline: "高冷运动健将",
+                image: "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=400",
+                traits: {
+                    "能量来源": "外向活跃",
+                    "行动风格": "好动敏捷",
+                    "社交偏好": "独立自主",
+                    "情绪表达": "内敛深沉"
+                },
+                description: "你是俄罗斯蓝猫！你优雅而神秘，虽然外表高冷，但内心充满活力。你独立自主，不喜欢过度依赖他人，情绪深藏不露，只有真正亲近的人才能了解真实的你。"
+            },
+            "ECSE": {
+                breed: "布偶猫",
+                tagline: "温柔巨人",
+                image: "https://images.unsplash.com/photo-1533738363-b7f9aef128ce?w=400",
+                traits: {
+                    "能量来源": "外向活跃",
+                    "行动风格": "从容淡定",
+                    "社交偏好": "极度粘人",
+                    "情绪表达": "温柔外露"
+                },
+                description: "你是布偶猫！你温柔善良，像布偶猫一样喜欢被人抱着。你性格随和，对人和善，情绪表达温柔而直接。你是朋友圈里的治愈系存在，总能给人带来温暖。"
+            },
+            "ECSR": {
+                breed: "缅因猫",
+                tagline: "沉稳大家长",
+                image: "https://images.unsplash.com/photo-1574158622682-e40e69881006?w=400",
+                traits: {
+                    "能量来源": "外向活跃",
+                    "行动风格": "从容淡定",
+                    "社交偏好": "喜欢陪伴",
+                    "情绪表达": "内敛深沉"
+                },
+                description: "你是缅因猫！你成熟稳重，像大家长一样可靠。虽然你体型（气场）强大，但性格温和。你不善于表达情感，但用行动默默关心和照顾身边的人。"
+            },
+            "ECPE": {
+                breed: "苏格兰折耳猫",
+                tagline: "安静观察者",
+                image: "https://images.unsplash.com/photo-1526336024174-e58f5cdd8e13?w=400",
+                traits: {
+                    "能量来源": "外向活跃",
+                    "行动风格": "从容淡定",
+                    "社交偏好": "独立自主",
+                    "情绪表达": "直接外露"
+                },
+                description: "你是苏格兰折耳猫！你安静而甜美，喜欢观察周围的一切。你独立但友好，情绪表达直接可爱。你独特的魅力总能吸引他人的注意和喜爱。"
+            },
+            "ECPR": {
+                breed: "挪威森林猫",
+                tagline: "独立王者",
+                image: "https://images.unsplash.com/photo-1501820488136-72669149e0d4?w=400",
+                traits: {
+                    "能量来源": "外向活跃",
+                    "行动风格": "从容淡定",
+                    "社交偏好": "独立自主",
+                    "情绪表达": "内敛深沉"
+                },
+                description: "你是挪威森林猫！你独立自信，像森林之王一样从容。你不需要过多关注，有自己的生活节奏。你神秘而高贵，只有少数人能看到你柔软的一面。"
+            },
+            "IASE": {
+                breed: "东方短毛猫",
+                tagline: "敏感艺术家",
+                image: "https://images.unsplash.com/photo-1513360371669-4adf3dd7dff8?w=400",
+                traits: {
+                    "能量来源": "内向安静",
+                    "行动风格": "好动敏捷",
+                    "社交偏好": "极度粘人",
+                    "情绪表达": "敏感外露"
+                },
+                description: "你是东方短毛猫！你敏感细腻，有着艺术家的气质。虽然内向，但对亲近的人极度依赖。你的情绪丰富而外露，容易受到外界影响，需要被温柔对待。"
+            },
+            "IASR": {
+                breed: "新加坡猫",
+                tagline: "害羞小精灵",
+                image: "https://images.unsplash.com/photo-1570824104453-508955ab713e?w=400",
+                traits: {
+                    "能量来源": "内向安静",
+                    "行动风格": "好动敏捷",
+                    "社交偏好": "喜欢陪伴",
+                    "情绪表达": "内敛深沉"
+                },
+                description: "你是新加坡猫！你小巧玲珑，害羞而可爱。虽然内向，但你充满活力。你需要时间来建立信任，一旦熟悉就会展现出活泼的一面。你的温柔让人想要保护。"
+            },
+            "IAPE": {
+                breed: "孟买猫",
+                tagline: "神秘黑豹",
+                image: "https://images.unsplash.com/photo-1518791841217-8f162f1e1131?w=400",
+                traits: {
+                    "能量来源": "内向安静",
+                    "行动风格": "好动敏捷",
+                    "社交偏好": "独立自主",
+                    "情绪表达": "直接外露"
+                },
+                description: "你是孟买猫！你神秘而优雅，像小黑豹一样迷人。你独立自信，不需要过多关注。虽然内向，但你的存在感很强，情绪表达直接，让人印象深刻。"
+            },
+            "IAPR": {
+                breed: "暹罗混血",
+                tagline: "闷骚行动派",
+                image: "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=400",
+                traits: {
+                    "能量来源": "内向安静",
+                    "行动风格": "好动敏捷",
+                    "社交偏好": "独立自主",
+                    "情绪表达": "内敛深沉"
+                },
+                description: "你是暹罗混血猫！你有着复杂的性格，外表冷静内心热情。你独立自主，有自己的想法。虽然不善于表达情感，但你的行动力强，是个闷骚的行动派。"
+            },
+            "ICSE": {
+                breed: "波斯猫",
+                tagline: "优雅贵族",
+                image: "https://images.unsplash.com/photo-1567270671170-fdc10a5bf831?w=400",
+                traits: {
+                    "能量来源": "内向安静",
+                    "行动风格": "从容淡定",
+                    "社交偏好": "极度粘人",
+                    "情绪表达": "温柔外露"
+                },
+                description: "你是波斯猫！你优雅高贵，有着贵族般的气质。你喜欢安静的环境，但对主人极度依赖。你温柔甜美，情绪表达柔和，是完美的陪伴者。"
+            },
+            "ICSR": {
+                breed: "英国短毛猫",
+                tagline: "佛系萌物",
+                image: "https://images.unsplash.com/photo-1573865526739-10659fec78a5?w=400",
+                traits: {
+                    "能量来源": "内向安静",
+                    "行动风格": "从容淡定",
+                    "社交偏好": "喜欢陪伴",
+                    "情绪表达": "内敛深沉"
+                },
+                description: "你是英国短毛猫！你佛系淡定，有着天生的萌感。你不紧不慢，随遇而安。你温和友善，但情绪深藏不露，是个让人安心的存在。"
+            },
+            "ICPE": {
+                breed: "异国短毛猫",
+                tagline: "呆萌甜心",
+                image: "https://images.unsplash.com/photo-1533743983669-94fa5c4338ec?w=400",
+                traits: {
+                    "能量来源": "内向安静",
+                    "行动风格": "从容淡定",
+                    "社交偏好": "独立自主",
+                    "情绪表达": "可爱外露"
+                },
+                description: "你是异国短毛猫（加菲猫）！你呆萌可爱，有着独特的魅力。你懒散随性，喜欢舒适的生活。你独立但情绪外露，可爱的表情总能融化人心。"
+            },
+            "ICPR": {
+                breed: "伯曼猫",
+                tagline: "神秘隐士",
+                image: "https://images.unsplash.com/photo-1513245543132-31f507417b26?w=400",
+                traits: {
+                    "能量来源": "内向安静",
+                    "行动风格": "从容淡定",
+                    "社交偏好": "独立自主",
+                    "情绪表达": "内敛深沉"
+                },
+                description: "你是伯曼猫！你神秘优雅，像隐士一样安静。你不需要太多关注，享受独处的时光。你温柔而深沉，有着让人想要探索的内在世界。"
+            }
+        };
+
+        // 全局变量
+        let currentQuestion = 0;
+        let answers = [];
+        let scores = { E: 0, I: 0, A: 0, C: 0, S: 0, P: 0, Ex: 0, R: 0 };
+
+        // 开始测试
+        function startQuiz() {
+            document.getElementById('homePage').style.display = 'none';
+            document.getElementById('quizPage').style.display = 'block';
+            currentQuestion = 0;
+            answers = [];
+            scores = { E: 0, I: 0, A: 0, C: 0, S: 0, P: 0, Ex: 0, R: 0 };
+            showQuestion();
+        }
+
+        // 显示题目
+        function showQuestion() {
+            const question = questions[currentQuestion];
+            document.getElementById('questionNumber').textContent = `问题 ${currentQuestion + 1}/20`;
+            document.getElementById('questionText').textContent = question.text;
+            
+            // 更新进度条
+            const progress = ((currentQuestion + 1) / questions.length) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+            
+            // 显示选项
+            const optionsContainer = document.getElementById('optionsContainer');
+            optionsContainer.innerHTML = '';
+            
+            question.options.forEach((option, index) => {
+                const optionDiv = document.createElement('div');
+                optionDiv.className = 'option';
+                if (answers[currentQuestion] === index) {
+                    optionDiv.classList.add('selected');
+                }
+                optionDiv.onclick = () => selectOption(index);
+                
+                optionDiv.innerHTML = `
+                    <div class="option-letter">${String.fromCharCode(65 + index)}</div>
+                    <div class="option-text">${option.text}</div>
+                `;
+                
+                optionsContainer.appendChild(optionDiv);
+            });
+            
+            // 更新按钮状态
+            document.getElementById('prevBtn').disabled = currentQuestion === 0;
+            document.getElementById('nextBtn').disabled = answers[currentQuestion] === undefined;
+            document.getElementById('nextBtn').textContent = 
+                currentQuestion === questions.length - 1 ? '查看结果' : '下一题';
+        }
+
+        // 选择选项
+        function selectOption(index) {
+            // 如果之前已经选过这道题，先清除之前的分数
+            if (answers[currentQuestion] !== undefined) {
+                const question = questions[currentQuestion];
+                const oldOption = question.options[answers[currentQuestion]];
+                Object.keys(oldOption.score).forEach(key => {
+                    scores[key] -= oldOption.score[key];
+                });
+            }
+            
+            answers[currentQuestion] = index;
+            
+            // 更新分数
+            const question = questions[currentQuestion];
+            const option = question.options[index];
+            Object.keys(option.score).forEach(key => {
+                scores[key] += option.score[key];
+            });
+            
+            showQuestion();
+        }
+
+        // 下一题
+        function nextQuestion() {
+            if (currentQuestion < questions.length - 1) {
+                currentQuestion++;
+                showQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        // 上一题
+        function prevQuestion() {
+            if (currentQuestion > 0) {
+                currentQuestion--;
+                showQuestion();
+            }
+        }
+
+        // 计算结果
+        function calculateResult() {
+            // 重新计算所有分数
+            scores = { E: 0, I: 0, A: 0, C: 0, S: 0, P: 0, Ex: 0, R: 0 };
+            
+            answers.forEach((answerIndex, questionIndex) => {
+                const question = questions[questionIndex];
+                const option = question.options[answerIndex];
+                Object.keys(option.score).forEach(key => {
+                    scores[key] += option.score[key];
+                });
+            });
+            
+            // 确定每个维度的倾向
+            const type1 = scores.E >= scores.I ? 'E' : 'I';
+            const type2 = scores.A >= scores.C ? 'A' : 'C';
+            const type3 = scores.S >= scores.P ? 'S' : 'P';
+            const type4 = scores.Ex >= scores.R ? 'E' : 'R';
+            
+            return {
+                type: type1 + type2 + type3 + type4,
+                scores: scores
+            };
+        }
+
+        // 显示结果
+        function showResult() {
+            const result = calculateResult();
+            const catType = catTypes[result.type];
+            
+            document.getElementById('quizPage').style.display = 'none';
+            document.getElementById('resultPage').style.display = 'block';
+            
+            // 显示结果信息
+            document.getElementById('resultType').textContent = result.type;
+            document.getElementById('resultBreed').textContent = catType.breed;
+            document.getElementById('resultTagline').textContent = catType.tagline;
+            document.getElementById('catImage').src = catType.image;
+            document.getElementById('description').textContent = catType.description;
+            
+            // 显示性格特征
+            const traitsContainer = document.getElementById('personalityTraits');
+            traitsContainer.innerHTML = '';
+            Object.entries(catType.traits).forEach(([key, value]) => {
+                const traitCard = document.createElement('div');
+                traitCard.className = 'trait-card';
+                traitCard.innerHTML = `
+                    <div class="trait-label">${key}</div>
+                    <div class="trait-value">${value}</div>
+                `;
+                traitsContainer.appendChild(traitCard);
+            });
+            
+            // 显示维度分数
+            const dimensionScores = document.getElementById('dimensionScores');
+            dimensionScores.innerHTML = '<h3 style="margin-bottom: 20px; color: #333;">你的性格维度分析</h3>';
+            
+            const dimensions = [
+                { name: '能量来源', left: '外向(E)', right: '内向(I)', leftScore: result.scores.E, rightScore: result.scores.I, color: '#667eea' },
+                { name: '行动风格', left: '活跃(A)', right: '冷静(C)', leftScore: result.scores.A, rightScore: result.scores.C, color: '#f5576c' },
+                { name: '社交偏好', left: '社交(S)', right: '独立(P)', leftScore: result.scores.S, rightScore: result.scores.P, color: '#4facfe' },
+                { name: '情绪表达', left: '外露(E)', right: '内敛(R)', leftScore: result.scores.Ex, rightScore: result.scores.R, color: '#43e97b' }
+            ];
+            
+            dimensions.forEach(dim => {
+                const total = dim.leftScore + dim.rightScore;
+                const leftPercent = total > 0 ? (dim.leftScore / total) * 100 : 50;
+                
+                const dimBar = document.createElement('div');
+                dimBar.className = 'dimension-bar';
+                dimBar.innerHTML = `
+                    <div class="dimension-label">
+                        <span>${dim.left} ${dim.leftScore}分</span>
+                        <span style="font-weight: bold; color: ${dim.color};">${dim.name}</span>
+                        <span>${dim.rightScore}分 ${dim.right}</span>
+                    </div>
+                    <div class="dimension-track">
+                        <div class="dimension-fill" style="width: ${leftPercent}%; background: ${dim.color};"></div>
+                    </div>
+                `;
+                dimensionScores.appendChild(dimBar);
+            });
+        }
+
+        // 重新开始
+        function restartQuiz() {
+            document.getElementById('resultPage').style.display = 'none';
+            document.getElementById('homePage').style.display = 'block';
+        }
+
+        // 复制结果
+        function copyResult() {
+            const type = document.getElementById('resultType').textContent;
+            const breed = document.getElementById('resultBreed').textContent;
+            const tagline = document.getElementById('resultTagline').textContent;
+            
+            const text = `我在CATI测试中测出是${type}型 - ${breed}（${tagline}）！快来测测你是什么猫吧！`;
+            
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(text).then(() => {
+                    alert('结果已复制到剪贴板！');
+                });
+            } else {
+                alert(text);
+            }
+        }
+
+        // 生成分享图片
+        async function generateShareImage() {
+            const resultType = document.getElementById('resultType').textContent;
+            const resultBreed = document.getElementById('resultBreed').textContent;
+            const resultTagline = document.getElementById('resultTagline').textContent;
+            const catImageSrc = document.getElementById('catImage').src;
+            
+            // 创建分享卡片容器
+            const shareCard = document.createElement('div');
+            shareCard.style.cssText = `
+                width: 375px;
+                padding: 30px;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                border-radius: 20px;
+                font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+                color: white;
+                text-align: center;
+                position: fixed;
+                left: -9999px;
+                top: 0;
+            `;
+            
+            // 生成二维码
+            const qrContainer = document.createElement('div');
+            qrContainer.id = 'qrcode';
+            qrContainer.style.cssText = 'margin: 15px auto; padding: 10px; background: white; border-radius: 10px; width: 120px; height: 120px;';
+            
+            shareCard.innerHTML = `
+                <div style="font-size: 48px; margin-bottom: 10px;">🐱</div>
+                <div style="font-size: 14px; opacity: 0.9; margin-bottom: 20px;">CATI 性格测试</div>
+                <div style="background: rgba(255,255,255,0.95); border-radius: 15px; padding: 25px; color: #333;">
+                    <div style="font-size: 42px; font-weight: bold; color: #667eea; margin-bottom: 8px;">${resultType}</div>
+                    <div style="font-size: 24px; font-weight: bold; margin-bottom: 5px;">${resultBreed}</div>
+                    <div style="font-size: 16px; color: #888;">${resultTagline}</div>
+                    <img src="${catImageSrc}" style="width: 150px; height: 150px; border-radius: 50%; object-fit: cover; margin: 20px auto; display: block; border: 4px solid #f0f0f0;">
+                    <div style="font-size: 13px; color: #666; line-height: 1.6; margin-top: 15px; padding: 0 10px;">
+                        我是${resultBreed}，${resultTagline}！<br>快来测测你是什么猫？
+                    </div>
+                </div>
+                <div style="margin-top: 20px;">
+                    <div style="font-size: 13px; opacity: 0.9; margin-bottom: 10px;">扫码开始测试</div>
+                </div>
+            `;
+            
+            shareCard.appendChild(qrContainer);
+            document.body.appendChild(shareCard);
+            
+            // 生成二维码
+            const currentUrl = window.location.href.split('?')[0];
+            new QRCode(qrContainer, {
+                text: currentUrl,
+                width: 100,
+                height: 100,
+                colorDark: '#667eea',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.M
+            });
+            
+            // 等待二维码生成
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+            // 使用 html2canvas 生成图片
+            try {
+                const canvas = await html2canvas(shareCard, {
+                    scale: 2,
+                    useCORS: true,
+                    allowTaint: true,
+                    backgroundColor: null
+                });
+                
+                const imageData = canvas.toDataURL('image/png');
+                
+                // 显示预览
+                const previewContainer = document.getElementById('shareImageContainer');
+                const previewImage = document.getElementById('shareImagePreview');
+                previewImage.src = imageData;
+                previewContainer.style.display = 'block';
+                
+                // 清理临时元素
+                document.body.removeChild(shareCard);
+                
+                // 自动下载（可选）
+                const link = document.createElement('a');
+                link.download = `CATI-${resultType}-${resultBreed}.png`;
+                link.href = imageData;
+                link.click();
+                
+            } catch (error) {
+                console.error('生成图片失败:', error);
+                alert('生成图片失败，请重试');
+                document.body.removeChild(shareCard);
+            }
+        }
+    </script>
+</body>
+</html>
